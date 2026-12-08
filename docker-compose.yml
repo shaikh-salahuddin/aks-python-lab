@@ -1,0 +1,69 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.api
+    environment:
+      APP_ENV: local-compose
+      PORT: "5000"
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  web:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.web
+    environment:
+      APP_ENV: local-compose
+      APP_THEME: ocean
+      APP_MESSAGE: "Running Web Pod (Debug Edition) via Docker Compose"
+      APP_SECRET: "local-demo-secret"
+      BACKEND_API_URL: "http://api:5000"
+      PORT: "8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - api
+
+  web-prod:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.prod
+    environment:
+      APP_ENV: local-prod-alpine
+      APP_THEME: emerald
+      APP_MESSAGE: "Running Hardened Non-Root Alpine Web Pod"
+      BACKEND_API_URL: "http://api:5000"
+      PORT: "8000"
+    ports:
+      - "8001:8000"
+    depends_on:
+      - api
+
+  worker:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.worker
+    environment:
+      BACKEND_API_URL: "http://api:5000"
+      WORKER_INTERVAL_SECONDS: "8"
+    depends_on:
+      - api
+
+  nginx:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.nginx
+    environment:
+      WEB_UPSTREAM: "web:8000"
+      API_UPSTREAM: "api:5000"
+    ports:
+      - "8080:80"
+    depends_on:
+      - web
+      - api

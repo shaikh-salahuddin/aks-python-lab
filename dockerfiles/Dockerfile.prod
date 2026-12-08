@@ -1,0 +1,29 @@
+# Dockerfile 4: Multi-Stage Hardened Non-Root Production Web Image (Alpine)
+FROM python:3.12-alpine AS builder
+
+WORKDIR /build
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.12-alpine AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    RUNNING_IN_DOCKER=true \
+    APP_ROLE=web \
+    PORT=8000
+
+WORKDIR /app
+
+COPY --from=builder /install /usr/local
+COPY app/ ./app/
+COPY wsgi.py ./
+
+RUN addgroup -g 10001 appgroup \
+    && adduser -D -u 10001 -G appgroup appuser \
+    && chown -R appuser:appgroup /app
+
+USER 10001:10001
+EXPOSE 8000
+
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --access-logfile - wsgi:app"]

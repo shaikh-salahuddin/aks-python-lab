@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKS &amp; App Service Dynamic Python Lab</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #111b2e;
+      --border: #24324d;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: {{ meta.pod_color }};
+      --ok: #10b981;
+      --fail: #ef4444;
+      --warn: #f59e0b;
+    }
+    body[data-theme="emerald"] { --bg: #071915; --card: #0c2620; --border: #1a473c; }
+    body[data-theme="sunset"] { --bg: #1c1018; --card: #2a1824; --border: #4a2a3f; }
+    body[data-theme="midnight"] { --bg: #05070d; --card: #0e1320; --border: #1e293b; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+    .hero {
+      background: linear-gradient(135deg, var(--card), rgba(37, 99, 235, 0.14));
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+    }
+    .pod-chip {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    td:first-child { color: var(--muted); width: 42%; }
+    code {
+      background: rgba(0,0,0,0.3);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.84rem;
+      word-break: break-all;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #1d2c46;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    button:hover { filter: brightness(1.15); }
+    button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    button.danger { background: #7f1d1d; border-color: #b91c1c; }
+    .pill-ok { color: var(--ok); font-weight: 700; }
+    .pill-fail { color: var(--fail); font-weight: 700; }
+    .ping-list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .ping-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.22);
+      font-size: 0.84rem;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .notes-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.28);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    .note-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.2);
+      margin-bottom: 6px;
+      font-size: 0.86rem;
+    }
+    .note-meta { font-size: 0.76rem; color: var(--muted); }
+    .status-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.24);
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body data-theme="{{ meta.app_theme }}">
+  <div class="container">
+    <div class="hero">
+      <div>
+        <h1>Python Cloud &amp; AKS Lab</h1>
+        <p>{{ meta.app_message }}</p>
+      </div>
+      <div class="badges">
+        <span class="badge">{{ meta.platform }}</span>
+        <span class="badge pod-chip">Pod: {{ meta.pod_name }}</span>
+        <span class="badge">Env: {{ meta.app_env }}</span>
+        <button onclick="window.location.reload()">Refresh (Test LB)</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Pod &amp; Runtime Identity <span>#{{ meta.request_count }} hits</span></h2>
+        <table>
+          <tr><td>Hostname / Pod</td><td><code>{{ meta.pod_name }}</code></td></tr>
+          <tr><td>Pod / Local IP</td><td><code>{{ meta.pod_ip }}</code></td></tr>
+          <tr><td>Node / Instance</td><td><code>{{ meta.node_name }}</code></td></tr>
+          <tr><td>Namespace</td><td><code>{{ meta.namespace }}</code></td></tr>
+          <tr><td>Client IP</td><td><code>{{ client_ip }}</code></td></tr>
+          <tr><td>Python / OS</td><td><code>{{ meta.python_version }}</code> ({{ meta.os }})</td></tr>
+          <tr><td>Uptime</td><td>{{ meta.uptime_seconds }}s</td></tr>
+          <tr><td>Server Time</td><td>{{ meta.server_time }}</td></tr>
+          {% if meta.app_service_site %}
+          <tr><td>App Service Site</td><td><code>{{ meta.app_service_site }}</code></td></tr>
+          {% endif %}
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>ConfigMap, Secret &amp; Probes</h2>
+        <table>
+          <tr><td>APP_ENV</td><td><code>{{ meta.app_env }}</code></td></tr>
+          <tr><td>APP_THEME</td><td><code>{{ meta.app_theme }}</code></td></tr>
+          <tr><td>APP_SECRET</td><td>{{ "Mounted (masked)" if meta.app_secret_configured else "Not set" }}</td></tr>
+          <tr>
+            <td>Liveness (/healthz)</td>
+            <td id="liveness-status" class="{{ 'pill-ok' if probes.liveness_ok else 'pill-fail' }}">
+              {{ "200 OK" if probes.liveness_ok else "503 FAILING" }}
+            </td>
+          </tr>
+          <tr>
+            <td>Readiness (/readyz)</td>
+            <td id="readiness-status" class="{{ 'pill-ok' if probes.readiness_ok else 'pill-fail' }}">
+              {{ "200 READY" if probes.readiness_ok else "503 NOT READY" }}
+            </td>
+          </tr>
+        </table>
+        <div class="btn-row">
+          <button onclick="toggleProbe('readiness')">Toggle Readiness</button>
+          <button class="danger" onclick="toggleProbe('liveness')">Toggle Liveness</button>
+          <button class="primary" onclick="runStress()">CPU Stress (5s for HPA)</button>
+        </div>
+        <div class="status-box" id="action-status">
+          Tip: Toggle Readiness to watch AKS remove this Pod from Service endpoints without restarting it.
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Backend API Service (ClusterIP Demo)</h2>
+        {% if meta.backend_api_url %}
+          <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">
+            Target: <code>{{ meta.backend_api_url }}</code>
+          </p>
+          <div class="btn-row">
+            <button class="primary" onclick="pingBackend(5)">Ping Backend API (x5)</button>
+            <button onclick="pingBackend(10)">Ping x10</button>
+          </div>
+          <div class="ping-list" id="ping-results">
+            {% if backend and backend.connected %}
+              <div class="ping-item">
+                <span>
+                  <span class="dot" style="background: {{ backend.data.pod.pod_color }}"></span>
+                  <strong>{{ backend.data.pod.pod_name }}</strong> ({{ backend.data.pod.pod_ip }})
+                </span>
+                <span>hits: {{ backend.data.pod.request_count }}</span>
+              </div>
+              {% if backend.data.workers %}
+                <div class="status-box">
+                  Active Background Workers:
+                  {% for w in backend.data.workers %}
+                    <code>{{ w.worker_name }} (tick {{ w.tick }})</code>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% else %}
+              <div class="status-box">Backend API configured but unreachable right now.</div>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="status-box">
+            <strong>Standalone Mode:</strong> <code>BACKEND_API_URL</code> is not set.
+            Perfect for Azure App Service or single-pod testing! Set <code>BACKEND_API_URL=http://api-service:5000</code> in AKS to see multi-pod ClusterIP load balancing.
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Cluster Notes / Guestbook</h2>
+        <form class="notes-form" onsubmit="postNote(event)">
+          <input id="note-author" type="text" placeholder="Your name" style="max-width: 120px;" />
+          <input id="note-msg" type="text" placeholder="Write a dynamic note..." required />
+          <button class="primary" type="submit">Post</button>
+        </form>
+        <div id="notes-list">Loading notes...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Incoming Request Headers (Proxy / Ingress / App Service Inspection)</h2>
+      <table>
+        {% for k, v in request_headers.items() %}
+        <tr><td>{{ k }}</td><td><code>{{ v }}</code></td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function toggleProbe(probe) {
+      const box = document.getElementById("action-status");
+      box.textContent = `Toggling ${probe}...`;
+      const res = await fetch("/api/probe/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ probe })
+      });
+      const data = await res.json();
+      const liveEl = document.getElementById("liveness-status");
+      const readyEl = document.getElementById("readiness-status");
+      liveEl.textContent = data.liveness_ok ? "200 OK" : "503 FAILING";
+      liveEl.className = data.liveness_ok ? "pill-ok" : "pill-fail";
+      readyEl.textContent = data.readiness_ok ? "200 READY" : "503 NOT READY";
+      readyEl.className = data.readiness_ok ? "pill-ok" : "pill-fail";
+      box.textContent = `Pod ${data.pod_name}: liveness=${data.liveness_ok}, readiness=${data.readiness_ok}`;
+    }
+
+    async function runStress() {
+      const box = document.getElementById("action-status");
+      box.textContent = "Running 5s CPU stress test on this pod...";
+      const res = await fetch("/api/stress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seconds: 5 })
+      });
+      const data = await res.json();
+      box.textContent = `Completed ${data.burned_seconds}s CPU burn on pod ${data.pod_name}.`;
+    }
+
+    async function pingBackend(count) {
+      const container = document.getElementById("ping-results");
+      container.innerHTML = `<div class="status-box">Sending ${count} requests to backend ClusterIP...</div>`;
+      const res = await fetch(`/api/backend-ping?count=${count}`);
+      const data = await res.json();
+      if (!data.configured) return;
+      container.innerHTML = data.results.map(r => {
+        if (!r.ok) {
+          return `<div class="ping-item">#${r.seq} Error calling API pod</div>`;
+        }
+        return `
+          <div class="ping-item">
+            <span>
+              #${r.seq} <span class="dot" style="background:${r.api_color}"></span>
+              <strong>${r.api_pod}</strong> (${r.api_ip})
+            </span>
+            <span>hits: ${r.api_hits}</span>
+          </div>`;
+      }).join("");
+    }
+
+    async function loadNotes() {
+      const res = await fetch("/api/notes");
+      const data = await res.json();
+      const list = document.getElementById("notes-list");
+      list.innerHTML = (data.notes || []).map(n => `
+        <div class="note-item">
+          <div>${escapeHtml(n.message)}</div>
+          <div class="note-meta">${escapeHtml(n.author)} • ${escapeHtml(n.timestamp)}</div>
+        </div>
+      `).join("");
+    }
+
+    async function postNote(e) {
+      e.preventDefault();
+      const author = document.getElementById("note-author").value;
+      const msgEl = document.getElementById("note-msg");
+      await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ author, message: msgEl.value })
+      });
+      msgEl.value = "";
+      await loadNotes();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    loadNotes();
+  </script>
+</body>
+</html>

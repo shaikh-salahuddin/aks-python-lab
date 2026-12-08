@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-app
+  namespace: aks-python-lab
+  labels:
+    app: worker-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: worker-app
+  template:
+    metadata:
+      labels:
+        app: worker-app
+    spec:
+      containers:
+        - name: worker
+          image: <YOUR_ACR>.azurecr.io/aks-python-worker:v1
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          envFrom:
+            - configMapRef:
+                name: app-config
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "48Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+          # Non-HTTP Pod health check using a heartbeat file touched by worker.py
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - "test -n \"$(find /tmp/worker-healthy -mmin -1 2>/dev/null)\""
+            initialDelaySeconds: 10
+            periodSeconds: 20

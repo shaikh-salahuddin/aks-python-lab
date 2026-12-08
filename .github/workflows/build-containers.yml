@@ -1,0 +1,63 @@
+name: Build & Verify Python AKS Images
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Smoke test Flask apps
+        run: |
+          python -c "
+          from app.web import create_web_app
+          from app.api import create_api_app
+          w = create_web_app().test_client()
+          a = create_api_app().test_client()
+          assert w.get('/').status_code == 200
+          assert w.get('/healthz').status_code == 200
+          assert w.get('/readyz').status_code == 200
+          assert a.get('/api/telemetry').status_code == 200
+          print('Smoke tests passed!')
+          "
+
+  build-docker-matrix:
+    needs: test-python
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: universal
+            dockerfile: Dockerfile
+          - name: web
+            dockerfile: dockerfiles/Dockerfile.web
+          - name: api
+            dockerfile: dockerfiles/Dockerfile.api
+          - name: worker
+            dockerfile: dockerfiles/Dockerfile.worker
+          - name: prod
+            dockerfile: dockerfiles/Dockerfile.prod
+          - name: nginx
+            dockerfile: dockerfiles/Dockerfile.nginx
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (${{ matrix.name }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: aks-python-${{ matrix.name }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

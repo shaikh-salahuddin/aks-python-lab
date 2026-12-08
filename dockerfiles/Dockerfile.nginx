@@ -1,0 +1,10 @@
+# Dockerfile 5: Custom Nginx L7 Reverse Proxy Gateway Pod (routes / -> web, /api -> api)
+FROM nginx:1.27-alpine
+
+ENV WEB_UPSTREAM=web-service:8000 \
+    API_UPSTREAM=api-service:5000 \
+    NGINX_ENVSUBST_FILTER="^(WEB_UPSTREAM|API_UPSTREAM)$"
+
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+
+EXPOSE 80
